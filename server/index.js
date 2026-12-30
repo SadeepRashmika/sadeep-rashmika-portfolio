@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import multer from "multer";
@@ -22,10 +23,9 @@ const ROOT_DIR = path.resolve(__dirname, "..");
 const DIST_DIR = path.join(ROOT_DIR, "dist");
 
 const PORT = Number(process.env.PORT || 4000);
-const ADMIN_PIN = String(process.env.ADMIN_PIN || "200221802060");
+const ADMIN_PIN = String(process.env.ADMIN_PIN || "").trim();
 const TOKEN_SECRET =
-  process.env.TOKEN_SECRET ||
-  crypto.createHash("sha256").update(`sr-portfolio-${ADMIN_PIN}`).digest("hex");
+  process.env.TOKEN_SECRET || crypto.randomBytes(32).toString("hex");
 
 function signToken() {
   const payload = Buffer.from(
@@ -278,6 +278,11 @@ app.get("/api/analytics", requireAdmin, async (_req, res) => {
 
 // Admin authentication
 app.post("/api/auth/login", (req, res) => {
+  if (!ADMIN_PIN) {
+    return res
+      .status(503)
+      .json({ error: "ADMIN_PIN is not configured on the server (.env)." });
+  }
   const { pin } = req.body || {};
   if (String(pin || "") !== ADMIN_PIN) {
     return res.status(401).json({ error: "Incorrect Admin PIN." });

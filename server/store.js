@@ -1,3 +1,4 @@
+import "dotenv/config";
 import admin from "firebase-admin";
 import crypto from "node:crypto";
 import fs from "node:fs";
