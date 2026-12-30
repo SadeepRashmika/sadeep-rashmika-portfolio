@@ -540,8 +540,8 @@ app.delete("/api/messages/:id", requireAdmin, async (req, res) => {
   res.json({ messages: db.messages });
 });
 
-// Serve built production frontend if dist exists
-if (fs.existsSync(DIST_DIR)) {
+// Serve built production frontend if dist exists (skip on Vercel serverless)
+if (!process.env.VERCEL && fs.existsSync(DIST_DIR)) {
   app.use(express.static(DIST_DIR));
   app.get(/^\/(?!api|uploads).*/, (_req, res) => {
     res.sendFile(path.join(DIST_DIR, "index.html"));
@@ -552,8 +552,12 @@ app.use((err, _req, res, _next) => {
   res.status(400).json({ error: err?.message || "Server error" });
 });
 
-app.listen(PORT, () => {
-  console.log(
-    `Portfolio backend listening on http://localhost:${PORT} (storage: ${getStorageMode()})`
-  );
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(
+      `Portfolio backend listening on http://localhost:${PORT} (storage: ${getStorageMode()})`
+    );
+  });
+}
+
+export default app;

@@ -19,9 +19,15 @@ const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, "..");
 const DB_PATH = path.join(__dirname, "db.json");
 const LOCAL_SA_PATH = path.join(__dirname, "firebase-service-account.json");
-export const UPLOAD_DIR = path.join(ROOT_DIR, "public", "uploads");
+export const UPLOAD_DIR = process.env.VERCEL
+  ? "/tmp/uploads"
+  : path.join(ROOT_DIR, "public", "uploads");
 
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+try {
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+} catch {
+  // Ignore on read-only serverless filesystem when Firestore is active
+}
 
 export function createSeedData() {
   return {
