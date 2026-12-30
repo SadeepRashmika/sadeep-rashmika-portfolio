@@ -168,6 +168,28 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true, service: "portfolio-backend", timestamp: Date.now() });
 });
 
+// SEO: Dynamic robots.txt & sitemap.xml for Google Search Console
+app.get("/robots.txt", (req, res) => {
+  const origin = `${req.protocol}://${req.get("host")}`;
+  res.type("text/plain").send(`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
+});
+
+app.get("/sitemap.xml", (req, res) => {
+  const origin = `${req.protocol}://${req.get("host")}`;
+  const today = new Date().toISOString().split("T")[0];
+  res.type("application/xml").send(
+    `<?xml version="1.0" encoding="UTF-8"?>\n` +
+      `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+      `  <url>\n` +
+      `    <loc>${origin}/</loc>\n` +
+      `    <lastmod>${today}</lastmod>\n` +
+      `    <changefreq>weekly</changefreq>\n` +
+      `    <priority>1.0</priority>\n` +
+      `  </url>\n` +
+      `</urlset>\n`
+  );
+});
+
 // Public portfolio payload
 app.get("/api/portfolio", (_req, res) => {
   const db = readDb();
