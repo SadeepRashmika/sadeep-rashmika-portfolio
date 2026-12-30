@@ -1,0 +1,139 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 3815 >>
+stream
+BT
+/F2 18 Tf
+1 0 0 1 48 790 Tm
+(K.A. SADEEP RASHMIKA) Tj
+/F1 10.5 Tf
+1 0 0 1 48 772 Tm
+(BICT \(Hons\) Undergraduate \(RUSL\) | Full-Stack Web & IoT Developer) Tj
+/F1 9 Tf
+1 0 0 1 48 756 Tm
+(Matara / Mihintale, Sri Lanka  |  sadeeprashmika252@gmail.com  |  linkedin.com/in/sadeep-rashmika-88a511234) Tj
+/F1 9 Tf
+1 0 0 1 48 746 Tm
+(__________________________________________________________________________________________) Tj
+/F2 11 Tf
+1 0 0 1 48 724 Tm
+(PROFILE SUMMARY) Tj
+/F1 9.5 Tf
+1 0 0 1 48 708 Tm
+(Undergraduate at the Faculty of Technology, Rajarata University of Sri Lanka reading for Bachelor of) Tj
+/F1 9.5 Tf
+1 0 0 1 48 695 Tm
+(Information Communication Technology Honors \(since August 2023\). Passionate about building full-stack) Tj
+/F1 9.5 Tf
+1 0 0 1 48 682 Tm
+(web applications, bilingual POS systems, ESP32/Arduino IoT prototypes, and image processing tools.) Tj
+/F2 11 Tf
+1 0 0 1 48 656 Tm
+(EDUCATION) Tj
+/F2 9.5 Tf
+1 0 0 1 48 640 Tm
+(Rajarata University of Sri Lanka \(RUSL\) - Faculty of Technology) Tj
+/F1 9.5 Tf
+1 0 0 1 48 627 Tm
+(Bachelor of Information Communication Technology Honors \(BICT Hons\) | Aug 2023 - Present) Tj
+/F1 9.5 Tf
+1 0 0 1 48 612 Tm
+(Akuressa Central College & Maliduwa Central College - Secondary Education \(Matara\)) Tj
+/F2 11 Tf
+1 0 0 1 48 586 Tm
+(TECHNICAL SKILLS) Tj
+/F1 9.5 Tf
+1 0 0 1 48 570 Tm
+(Languages & Web: PHP, JavaScript, Python, SQL, HTML5, CSS3, Bootstrap, React.js, Tailwind CSS) Tj
+/F1 9.5 Tf
+1 0 0 1 48 557 Tm
+(Databases & Backend: MySQL, Node.js, Express, REST APIs, Relational Database Design) Tj
+/F1 9.5 Tf
+1 0 0 1 48 544 Tm
+(IoT & AI Vision: ESP32, Arduino, IR & LDR Sensors, Servo GPIO, Image Processing, Azure Custom Vision) Tj
+/F1 9.5 Tf
+1 0 0 1 48 531 Tm
+(Tools & Practices: Git, GitHub, VS Code, Agile & Scrum, DPAPI SecureStorage) Tj
+/F2 11 Tf
+1 0 0 1 48 505 Tm
+(SELECTED PROJECTS) Tj
+/F2 9.5 Tf
+1 0 0 1 48 489 Tm
+(1. SmartPOS - Bilingual Point of Sale System \(PHP, MySQL, JS, Bootstrap\)) Tj
+/F1 9 Tf
+1 0 0 1 48 476 Tm
+(   English / Sinhala dual-language retail POS with Dark/Light themes, inventory & invoice billing.) Tj
+/F2 9.5 Tf
+1 0 0 1 48 458 Tm
+(2. IoT Smart Pet Feeder & Telemetry Dashboard \(ESP32, IR/LDR Sensors, Servo GPIO, Web UI\)) Tj
+/F1 9 Tf
+1 0 0 1 48 445 Tm
+(   Automated dispensing unit with bowl-level sensing, smart-skip logic, live dashboard & email alerts.) Tj
+/F2 9.5 Tf
+1 0 0 1 48 427 Tm
+(3. AI-Enhanced Smart Traffic & Ambulance Detection \(Python, Image Processing, Sensors, ATIT RUSL\)) Tj
+/F1 9 Tf
+1 0 0 1 48 414 Tm
+(   4-way smart traffic signal control prioritizing emergency vehicles via real-time visual detection.) Tj
+/F2 9.5 Tf
+1 0 0 1 48 396 Tm
+(4. Wi-Fi Mac <-> Windows Folder Transfer Tool \(Local Wi-Fi, QR Pairing, Access Password\)) Tj
+/F1 9 Tf
+1 0 0 1 48 383 Tm
+(   Zero-internet cross-platform folder sharing utility with QR pairing & dual Dark/Light UI.) Tj
+/F2 9.5 Tf
+1 0 0 1 48 365 Tm
+(5. University Student LMS, ArtMart Marketplace & Shop Management \(PHP, MySQL, JS, Bootstrap\)) Tj
+/F1 9 Tf
+1 0 0 1 48 352 Tm
+(   Full-stack academic portals, course material management, e-commerce & inventory workflows.) Tj
+/F2 11 Tf
+1 0 0 1 48 326 Tm
+(CERTIFICATIONS & WORKSHOPS) Tj
+/F1 9 Tf
+1 0 0 1 48 310 Tm
+(- Image Classifier with Azure Custom Vision & DPAPI SecureStorage | Microsoft Learn Student Ambassadors \(2025\)) Tj
+/F1 9 Tf
+1 0 0 1 48 296 Tm
+(- Python for Beginners | CODL, Dept. of CSE, University of Moratuwa \(2025\) [ID: u2DcamCMCo]) Tj
+/F1 9 Tf
+1 0 0 1 48 282 Tm
+(- Web Design for Beginners | CODL, Dept. of IT, University of Moratuwa \(2025\) [ID: wevM3gUiMP]) Tj
+/F1 9 Tf
+1 0 0 1 48 268 Tm
+(- Agile & Scrum Workshop 2026 | Dept. of ICT, Faculty of Technology, RUSL \(2026\)) Tj
+/F1 9 Tf
+1 0 0 1 48 254 Tm
+(- HR Analytics Course | Simplilearn SkillUP \(Dec 2026\) [ID: 11143337]) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000004117 00000 n 
+0000004187 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+4262
+%%EOF
