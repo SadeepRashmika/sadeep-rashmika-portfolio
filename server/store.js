@@ -1,5 +1,7 @@
 import "dotenv/config";
-import admin from "firebase-admin";
+import { cert, getApps, initializeApp } from "firebase-admin/app";
+import { getFirestore } from "firebase-admin/firestore";
+import { getStorage } from "firebase-admin/storage";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -105,17 +107,17 @@ if (sa) {
       process.env.FIREBASE_STORAGE_BUCKET ||
       (sa.project_id ? `${sa.project_id}.firebasestorage.app` : undefined);
 
-    if (!admin.apps.length) {
-      admin.initializeApp({
-        credential: admin.credential.cert(sa),
+    if (getApps().length === 0) {
+      initializeApp({
+        credential: cert(sa),
         ...(bucketName ? { storageBucket: bucketName } : {}),
       });
     }
 
-    firestore = admin.firestore();
+    firestore = getFirestore();
     firestore.settings({ ignoreUndefinedProperties: true });
     if (process.env.FIREBASE_STORAGE_BUCKET) {
-      storageBucket = admin.storage().bucket();
+      storageBucket = getStorage().bucket();
     }
     storageMode = "firebase";
     console.log(`Firebase Firestore connected (project: ${sa.project_id})`);
