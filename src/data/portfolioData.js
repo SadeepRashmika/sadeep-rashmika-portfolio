@@ -11,7 +11,7 @@ export const PROFILE = {
     "Passionate about building practical, user-friendly applications through full-stack web development, bilingual POS systems, and smart ESP32 & image-processing IoT solutions.",
   email: "sadeeprashmika252@gmail.com",
   linkedinUrl: "https://www.linkedin.com/in/sadeep-rashmika-88a511234",
-  githubUrl: "https://github.com",
+  githubUrl: "https://github.com/SadeepRashmika",
   location: "Matara / Mihintale, Sri Lanka",
   avatar: "/images/real/sadeep-avatar.jpg",
   aboutPhoto: "/images/real/sadeep-portrait.jpg",
