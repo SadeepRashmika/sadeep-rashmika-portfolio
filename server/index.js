@@ -92,9 +92,17 @@ const githubCache = {
 };
 
 const app = express();
+app.set("trust proxy", true);
 app.use(cors());
 app.use(express.json({ limit: "2mb" }));
 app.use("/uploads", express.static(UPLOAD_DIR));
+
+function getRequestOrigin(req) {
+  const host = req.get("host") || "sadeep-rashmika-portfolio.vercel.app";
+  const forwarded = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim();
+  const proto = forwarded || (host.includes("localhost") ? req.protocol : "https");
+  return `${proto}://${host}`;
+}
 
 // Health check
 app.get("/api/health", (_req, res) => {
@@ -108,14 +116,14 @@ app.get("/api/health", (_req, res) => {
 
 // SEO: Dynamic robots.txt & sitemap.xml for Google Search Console
 app.get("/robots.txt", (req, res) => {
-  const origin = `${req.protocol}://${req.get("host")}`;
+  const origin = getRequestOrigin(req);
   res
     .type("text/plain")
     .send(`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
 });
 
 app.get("/sitemap.xml", (req, res) => {
-  const origin = `${req.protocol}://${req.get("host")}`;
+  const origin = getRequestOrigin(req);
   const today = new Date().toISOString().split("T")[0];
   res.type("application/xml").send(
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
