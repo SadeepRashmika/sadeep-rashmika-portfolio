@@ -6,19 +6,19 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { PROFILE } from "../src/data/portfolioData.js";
 import {
-  PROFILE,
-  SKILL_CATEGORIES,
-  PROJECTS,
-  ACTIVITIES,
-  CERTIFICATIONS,
-} from "../src/data/portfolioData.js";
+  UPLOAD_DIR,
+  getStorageMode,
+  readDb,
+  readMediaById,
+  saveUploadedFile,
+  writeDb,
+} from "./store.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, "..");
-const DB_PATH = path.join(__dirname, "db.json");
-const UPLOAD_DIR = path.join(ROOT_DIR, "public", "uploads");
 const DIST_DIR = path.join(ROOT_DIR, "dist");
 
 const PORT = Number(process.env.PORT || 4000);
@@ -26,61 +26,6 @@ const ADMIN_PIN = String(process.env.ADMIN_PIN || "200221802060");
 const TOKEN_SECRET =
   process.env.TOKEN_SECRET ||
   crypto.createHash("sha256").update(`sr-portfolio-${ADMIN_PIN}`).digest("hex");
-
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-
-function createSeedData() {
-  return {
-    profile: PROFILE,
-    skills: SKILL_CATEGORIES,
-    projects: PROJECTS,
-    activities: ACTIVITIES,
-    certifications: CERTIFICATIONS,
-    messages: [],
-    analytics: {
-      pageViews: 0,
-      cvDownloads: 0,
-      projectViews: {},
-      recentEvents: [],
-    },
-    mailConfig: {
-      smtpUser: process.env.SMTP_USER || "",
-      smtpPass: process.env.SMTP_PASS || "",
-      notifyEmail: PROFILE.email,
-    },
-  };
-}
-
-function readDb() {
-  if (!fs.existsSync(DB_PATH)) {
-    const seed = createSeedData();
-    fs.writeFileSync(DB_PATH, JSON.stringify(seed, null, 2), "utf8");
-    return seed;
-  }
-  const raw = fs.readFileSync(DB_PATH, "utf8");
-  const parsed = JSON.parse(raw);
-  if (!Array.isArray(parsed.messages)) parsed.messages = [];
-  if (!parsed.analytics) {
-    parsed.analytics = {
-      pageViews: 0,
-      cvDownloads: 0,
-      projectViews: {},
-      recentEvents: [],
-    };
-  }
-  if (!parsed.mailConfig) {
-    parsed.mailConfig = {
-      smtpUser: process.env.SMTP_USER || "",
-      smtpPass: process.env.SMTP_PASS || "",
-      notifyEmail: parsed.profile?.email || PROFILE.email,
-    };
-  }
-  return parsed;
-}
-
-function writeDb(data) {
-  fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2), "utf8");
-}
 
 function signToken() {
   const payload = Buffer.from(
@@ -115,20 +60,8 @@ function requireAdmin(req, res, next) {
   return next();
 }
 
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, UPLOAD_DIR),
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname || ".png").toLowerCase() || ".png";
-    const safeBase = path
-      .basename(file.originalname || "media", ext)
-      .replace(/[^a-zA-Z0-9_-]/g, "-")
-      .slice(0, 32);
-    cb(null, `${Date.now()}-${safeBase}${ext}`);
-  },
-});
-
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 50 * 1024 * 1024, files: 10 },
   fileFilter: (_req, file, cb) => {
     const mime = file.mimetype || "";
@@ -165,13 +98,20 @@ app.use("/uploads", express.static(UPLOAD_DIR));
 
 // Health check
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, service: "portfolio-backend", timestamp: Date.now() });
+  res.json({
+    ok: true,
+    service: "portfolio-backend",
+    storage: getStorageMode(),
+    timestamp: Date.now(),
+  });
 });
 
 // SEO: Dynamic robots.txt & sitemap.xml for Google Search Console
 app.get("/robots.txt", (req, res) => {
   const origin = `${req.protocol}://${req.get("host")}`;
-  res.type("text/plain").send(`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
+  res
+    .type("text/plain")
+    .send(`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
 });
 
 app.get("/sitemap.xml", (req, res) => {
@@ -190,10 +130,22 @@ app.get("/sitemap.xml", (req, res) => {
   );
 });
 
+// Serve media saved in Firestore media collection
+app.get("/api/media/:id", async (req, res) => {
+  const media = await readMediaById(req.params.id);
+  if (!media) {
+    return res.status(404).send("Not found");
+  }
+  res.setHeader("Content-Type", media.mimetype);
+  res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+  return res.send(media.buffer);
+});
+
 // Public portfolio payload
-app.get("/api/portfolio", (_req, res) => {
-  const db = readDb();
+app.get("/api/portfolio", async (_req, res) => {
+  const db = await readDb();
   res.json({
+    storage: getStorageMode(),
     profile: { cvUrl: "/Sadeep-Rashmika-CV.pdf", ...db.profile },
     skills: db.skills,
     projects: db.projects,
@@ -204,7 +156,7 @@ app.get("/api/portfolio", (_req, res) => {
 
 // Live GitHub public repos & profile (cached 10 min)
 app.get("/api/github", async (_req, res) => {
-  const db = readDb();
+  const db = await readDb();
   const username = extractGithubUsername(db.profile);
   if (!username) {
     return res.json({ configured: false, username: "", user: null, repos: [] });
@@ -282,7 +234,7 @@ app.get("/api/github", async (_req, res) => {
     githubCache.fetchedAt = now;
     githubCache.payload = payload;
     return res.json(payload);
-  } catch (err) {
+  } catch {
     return res.json({
       configured: true,
       username,
@@ -294,9 +246,9 @@ app.get("/api/github", async (_req, res) => {
 });
 
 // Visitor & download analytics tracking
-app.post("/api/analytics/event", (req, res) => {
+app.post("/api/analytics/event", async (req, res) => {
   const { type, targetId } = req.body || {};
-  const db = readDb();
+  const db = await readDb();
   const a = db.analytics;
 
   if (type === "page_view") {
@@ -315,12 +267,12 @@ app.post("/api/analytics/event", (req, res) => {
     ...(a.recentEvents || []),
   ].slice(0, 25);
 
-  writeDb(db);
+  await writeDb(db);
   return res.json({ ok: true });
 });
 
-app.get("/api/analytics", requireAdmin, (_req, res) => {
-  const db = readDb();
+app.get("/api/analytics", requireAdmin, async (_req, res) => {
+  const db = await readDb();
   res.json({ analytics: db.analytics });
 });
 
@@ -334,28 +286,31 @@ app.post("/api/auth/login", (req, res) => {
 });
 
 // Upload screenshots / videos / certificates / CV PDFs
-app.post("/api/upload", requireAdmin, upload.array("files", 10), (req, res) => {
-  const files = (req.files || []).map((f) => ({
-    filename: f.filename,
-    url: `/uploads/${f.filename}`,
-    size: f.size,
-    mimetype: f.mimetype,
-  }));
-  res.json({ files });
-});
+app.post(
+  "/api/upload",
+  requireAdmin,
+  upload.array("files", 10),
+  async (req, res) => {
+    const saved = [];
+    for (const file of req.files || []) {
+      saved.push(await saveUploadedFile(file));
+    }
+    res.json({ files: saved });
+  }
+);
 
 // Profile update
-app.put("/api/profile", requireAdmin, (req, res) => {
-  const db = readDb();
+app.put("/api/profile", requireAdmin, async (req, res) => {
+  const db = await readDb();
   db.profile = { ...db.profile, ...(req.body || {}) };
-  writeDb(db);
+  await writeDb(db);
   githubCache.fetchedAt = 0;
   res.json({ profile: db.profile });
 });
 
 // Email notification settings (admin only)
-app.get("/api/settings/email", requireAdmin, (_req, res) => {
-  const db = readDb();
+app.get("/api/settings/email", requireAdmin, async (_req, res) => {
+  const db = await readDb();
   res.json({
     smtpUser: db.mailConfig?.smtpUser || "",
     notifyEmail: db.mailConfig?.notifyEmail || db.profile?.email || PROFILE.email,
@@ -363,9 +318,9 @@ app.get("/api/settings/email", requireAdmin, (_req, res) => {
   });
 });
 
-app.put("/api/settings/email", requireAdmin, (req, res) => {
+app.put("/api/settings/email", requireAdmin, async (req, res) => {
   const { smtpUser, smtpPass, notifyEmail } = req.body || {};
-  const db = readDb();
+  const db = await readDb();
   db.mailConfig = {
     smtpUser:
       smtpUser !== undefined ? String(smtpUser).trim() : db.mailConfig.smtpUser,
@@ -378,7 +333,7 @@ app.put("/api/settings/email", requireAdmin, (req, res) => {
         ? String(notifyEmail).trim()
         : db.mailConfig.notifyEmail,
   };
-  writeDb(db);
+  await writeDb(db);
   res.json({
     ok: true,
     configured: Boolean(db.mailConfig.smtpUser && db.mailConfig.smtpPass),
@@ -386,8 +341,8 @@ app.put("/api/settings/email", requireAdmin, (req, res) => {
 });
 
 // Projects CRUD
-app.post("/api/projects", requireAdmin, (req, res) => {
-  const db = readDb();
+app.post("/api/projects", requireAdmin, async (req, res) => {
+  const db = await readDb();
   const body = req.body || {};
   if (!body.title) {
     return res.status(400).json({ error: "Project title is required." });
@@ -416,35 +371,35 @@ app.post("/api/projects", requireAdmin, (req, res) => {
     videoUrl: body.videoUrl || "",
   };
   db.projects.unshift(newProject);
-  writeDb(db);
+  await writeDb(db);
   return res.status(201).json({ project: newProject, projects: db.projects });
 });
 
-app.put("/api/projects/:id", requireAdmin, (req, res) => {
-  const db = readDb();
+app.put("/api/projects/:id", requireAdmin, async (req, res) => {
+  const db = await readDb();
   const idx = db.projects.findIndex((p) => p.id === req.params.id);
   if (idx === -1) {
     return res.status(404).json({ error: "Project not found." });
   }
   db.projects[idx] = { ...db.projects[idx], ...(req.body || {}), id: req.params.id };
-  writeDb(db);
+  await writeDb(db);
   return res.json({ project: db.projects[idx], projects: db.projects });
 });
 
-app.delete("/api/projects/:id", requireAdmin, (req, res) => {
-  const db = readDb();
+app.delete("/api/projects/:id", requireAdmin, async (req, res) => {
+  const db = await readDb();
   const before = db.projects.length;
   db.projects = db.projects.filter((p) => p.id !== req.params.id);
   if (db.projects.length === before) {
     return res.status(404).json({ error: "Project not found." });
   }
-  writeDb(db);
+  await writeDb(db);
   return res.json({ projects: db.projects });
 });
 
 // Certifications CRUD
-app.post("/api/certifications", requireAdmin, (req, res) => {
-  const db = readDb();
+app.post("/api/certifications", requireAdmin, async (req, res) => {
+  const db = await readDb();
   const body = req.body || {};
   if (!body.title) {
     return res.status(400).json({ error: "Certificate title is required." });
@@ -462,14 +417,14 @@ app.post("/api/certifications", requireAdmin, (req, res) => {
     image: body.image || "/images/real/cert-microsoft.jpg",
   };
   db.certifications.unshift(newCert);
-  writeDb(db);
+  await writeDb(db);
   return res
     .status(201)
     .json({ certification: newCert, certifications: db.certifications });
 });
 
-app.put("/api/certifications/:id", requireAdmin, (req, res) => {
-  const db = readDb();
+app.put("/api/certifications/:id", requireAdmin, async (req, res) => {
+  const db = await readDb();
   const idx = db.certifications.findIndex((c) => c.id === req.params.id);
   if (idx === -1) {
     return res.status(404).json({ error: "Certificate not found." });
@@ -479,23 +434,23 @@ app.put("/api/certifications/:id", requireAdmin, (req, res) => {
     ...(req.body || {}),
     id: req.params.id,
   };
-  writeDb(db);
+  await writeDb(db);
   return res.json({
     certification: db.certifications[idx],
     certifications: db.certifications,
   });
 });
 
-app.delete("/api/certifications/:id", requireAdmin, (req, res) => {
-  const db = readDb();
+app.delete("/api/certifications/:id", requireAdmin, async (req, res) => {
+  const db = await readDb();
   db.certifications = db.certifications.filter((c) => c.id !== req.params.id);
-  writeDb(db);
+  await writeDb(db);
   return res.json({ certifications: db.certifications });
 });
 
 // Activities CRUD
-app.post("/api/activities", requireAdmin, (req, res) => {
-  const db = readDb();
+app.post("/api/activities", requireAdmin, async (req, res) => {
+  const db = await readDb();
   const body = req.body || {};
   if (!body.title) {
     return res.status(400).json({ error: "Activity title is required." });
@@ -509,14 +464,14 @@ app.post("/api/activities", requireAdmin, (req, res) => {
     image: body.image || "/images/real/sadeep-portrait.jpg",
   };
   db.activities.unshift(newAct);
-  writeDb(db);
+  await writeDb(db);
   return res.status(201).json({ activity: newAct, activities: db.activities });
 });
 
-app.delete("/api/activities/:id", requireAdmin, (req, res) => {
-  const db = readDb();
+app.delete("/api/activities/:id", requireAdmin, async (req, res) => {
+  const db = await readDb();
   db.activities = db.activities.filter((a) => a.id !== req.params.id);
-  writeDb(db);
+  await writeDb(db);
   return res.json({ activities: db.activities });
 });
 
@@ -524,9 +479,11 @@ app.delete("/api/activities/:id", requireAdmin, (req, res) => {
 app.post("/api/contact", async (req, res) => {
   const { name, email, subject, message } = req.body || {};
   if (!name || !email || !message) {
-    return res.status(400).json({ error: "Name, email, and message are required." });
+    return res
+      .status(400)
+      .json({ error: "Name, email, and message are required." });
   }
-  const db = readDb();
+  const db = await readDb();
   const entry = {
     id: `msg-${Date.now().toString(36)}`,
     name: String(name).trim(),
@@ -536,7 +493,7 @@ app.post("/api/contact", async (req, res) => {
     createdAt: new Date().toISOString(),
   };
   db.messages.unshift(entry);
-  writeDb(db);
+  await writeDb(db);
 
   let emailSent = false;
   const smtpUser = db.mailConfig?.smtpUser || process.env.SMTP_USER;
@@ -566,15 +523,15 @@ app.post("/api/contact", async (req, res) => {
   return res.status(201).json({ ok: true, id: entry.id, emailSent });
 });
 
-app.get("/api/messages", requireAdmin, (_req, res) => {
-  const db = readDb();
+app.get("/api/messages", requireAdmin, async (_req, res) => {
+  const db = await readDb();
   res.json({ messages: db.messages });
 });
 
-app.delete("/api/messages/:id", requireAdmin, (req, res) => {
-  const db = readDb();
+app.delete("/api/messages/:id", requireAdmin, async (req, res) => {
+  const db = await readDb();
   db.messages = db.messages.filter((m) => m.id !== req.params.id);
-  writeDb(db);
+  await writeDb(db);
   res.json({ messages: db.messages });
 });
 
@@ -591,5 +548,7 @@ app.use((err, _req, res, _next) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Portfolio backend listening on http://localhost:${PORT}`);
+  console.log(
+    `Portfolio backend listening on http://localhost:${PORT} (storage: ${getStorageMode()})`
+  );
 });

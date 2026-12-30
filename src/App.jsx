@@ -38,6 +38,7 @@ function trackEvent(type, targetId) {
 export default function App() {
   const [portfolio, setPortfolio] = useState(INITIAL_STATE);
   const [backendOnline, setBackendOnline] = useState(false);
+  const [storageMode, setStorageMode] = useState("local-json");
   const [selectedProject, setSelectedProject] = useState(null);
   const [studioOpen, setStudioOpen] = useState(false);
 
@@ -53,6 +54,7 @@ export default function App() {
         activities: data.activities || ACTIVITIES,
         certifications: data.certifications || CERTIFICATIONS,
       });
+      if (data.storage) setStorageMode(data.storage);
       setBackendOnline(true);
     } catch {
       setBackendOnline(false);
@@ -139,6 +141,7 @@ export default function App() {
         onClose={() => setStudioOpen(false)}
         portfolio={portfolio}
         backendOnline={backendOnline}
+        storageMode={storageMode}
         onRefresh={fetchPortfolio}
       />
     </div>

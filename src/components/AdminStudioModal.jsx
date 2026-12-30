@@ -60,6 +60,7 @@ export default function AdminStudioModal({
   onClose,
   portfolio,
   backendOnline,
+  storageMode = "local-json",
   onRefresh,
 }) {
   const [token, setToken] = useState(() => {
@@ -422,7 +423,9 @@ export default function AdminStudioModal({
                 />
                 <span className="text-slate-400">
                   {backendOnline
-                    ? "API Connected (server/db.json)"
+                    ? storageMode === "firebase"
+                      ? "Firebase Firestore Connected"
+                      : "Local JSON Active (server/db.json)"
                     : "Backend offline — run npm run dev:full"}
                 </span>
               </div>

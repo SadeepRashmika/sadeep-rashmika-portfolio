@@ -3,6 +3,7 @@ dist/
 .env
 .env.*
 server/db.json
+server/firebase-service-account.json
 public/uploads/*
 !public/uploads/.gitkeep
 *.log
